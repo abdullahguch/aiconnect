@@ -360,3 +360,45 @@ test('a text format other than text, json_object or json_schema is refused with 
     status: 400, message: 'The field text.format.type of the request is not a text',
   });
 });
+
+// call_id joins a function_call to its function_call_output. A number passed the old truthiness check and reached
+// ToolCall.id / ToolMessage.toolCallId, which are strings; a JSON round trip that stringifies ids then broke lookup.
+test('a function_call or function_call_output whose call_id is not a nonempty string is refused with a 400', () => {
+  const url = new URL('https://api.openai.com/v1/responses');
+  const read = (item: Record<string, unknown>) => createOpenAiResponses().read({ input: [item] }, url);
+  const call = { type: 'function_call', name: 'search', arguments: '{}' };
+  const output = { type: 'function_call_output', output: 'Found' };
+  const notText = 'The field call_id of the request is not a text';
+  const refusals: [Record<string, unknown>, string][] = [
+    [{ ...call, call_id: 7 }, notText],
+    [{ ...call, call_id: true }, notText],
+    [{ ...call, call_id: { toString: null } }, notText],
+    [{ ...call, call_id: '' }, 'AI Wallet does not take a function_call item without a call_id'],
+    [{ ...call }, 'AI Wallet does not take a function_call item without a call_id'],
+    [{ ...output, call_id: 7 }, notText],
+    [{ ...output, call_id: false }, notText],
+    [{ ...output, call_id: ['call_1'] }, notText],
+    [{ ...output, call_id: '' }, 'AI Wallet does not take a function_call_output item without a call_id'],
+    [{ ...output }, 'AI Wallet does not take a function_call_output item without a call_id'],
+  ];
+  for (const [item, message] of refusals) {
+    assert.throws(() => read(item), { status: 400, message }, JSON.stringify(item));
+  }
+  // Both sides numeric in one request, as #1063 reproduces: the first bad call_id refuses before any lookup.
+  assert.throws(() => createOpenAiResponses().read({
+    input: [
+      { type: 'function_call', name: 'search', call_id: 7, arguments: '{}' },
+      { type: 'function_call_output', call_id: 7, output: 'Found' },
+    ],
+  }, url), { status: 400, message: notText });
+  const { request } = createOpenAiResponses().read({
+    input: [
+      { type: 'function_call', call_id: 'call_1', name: 'search', arguments: '{}' },
+      { type: 'function_call_output', call_id: 'call_1', output: 'Found' },
+    ],
+  }, url);
+  assert.deepEqual(request.messages, [
+    { role: 'assistant', content: '', toolCalls: [{ id: 'call_1', name: 'search', arguments: {} }] },
+    { role: 'tool', toolCallId: 'call_1', name: 'search', content: 'Found' },
+  ]);
+});

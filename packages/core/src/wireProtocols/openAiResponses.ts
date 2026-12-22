@@ -153,12 +153,15 @@ function partsOf(content: string | InputPart[] | undefined, field: string): Cont
   return objectList(content, field).map(partOf);
 }
 
-// The id that ties a function call to its output, which neither may leave out.
+// The id that ties a function call to its output, which neither may leave out. ToolCall.id and
+// ToolMessage.toolCallId are strings: a number passed the old truthiness check and broke lookup
+// after a JSON round trip that stringifies ids (#1063).
 function callIdOf(item: InputItem): string {
-  if (!item.call_id) {
+  const callId = optionalText(item.call_id, 'call_id');
+  if (!callId) {
     throw unsupported(`a ${item.type} item without a call_id`);
   }
-  return item.call_id;
+  return callId;
 }
 
 // A function call joins the assistant turn just before it, as the provider produced them together.
