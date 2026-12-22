@@ -4,8 +4,11 @@
 
 import { useMemo, useSyncExternalStore } from 'react';
 
-// The width under which the panel and the popup take the whole screen, the breakpoint of forms.css.
-export const COVERS_SCREEN = '(max-width: 640px)';
+// Where the panel and the popup take the whole screen, the breakpoint of forms.css: a narrow screen, or a
+// short touch screen of a phone held sideways. A short desktop window keeps the popup, and a tablet wider
+// than 960px keeps it too when its keyboard shortens the page.
+export const COVERS_SCREEN =
+  '(max-width: 640px), (max-width: 960px) and (max-height: 480px) and (pointer: coarse)';
 
 // A touch screen, where focusing the question box opens the keyboard, whose Return key adds a line (Composer.tsx).
 export const COARSE_POINTER = '(pointer: coarse)';

@@ -18,8 +18,9 @@ import { useTopLayer } from './topLayer.ts';
 import { keepOpen, reopens } from '../savedConversation.ts';
 import type { AiOverlayProps } from './types.ts';
 
-// When a module covers the screen: the full page mode always, the panel and the popup on a phone, where
-// forms.css gives them the whole screen. On a wider screen the page beside them stays usable.
+// When a module covers the screen: the full page mode always, the panel and the popup on a phone
+// (COVERS_SCREEN), where forms.css gives them the whole screen. On a wider screen the page beside
+// them stays usable.
 export type OverlayCover = 'always' | 'phone';
 
 export interface OverlayRefs {
